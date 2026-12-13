@@ -25,7 +25,7 @@ const OPT = {
   removeCoupon: true,       // ④ 好价列表「今日好券」聚合卡
   removeHaojiaPromo: true,  // ⑤ 好价页：神价四宫格 / 券 banner / 红包条 / 三标签文案
   removeProfilePromo: true, // ⑥ 我的页：社区新人福利 / banner / 精选活动
-  removeInterestIcons: true, // ⑦ 首页兴趣金刚区（饮品控/装机DIY/影广…，含 20 条兴趣频道）
+  removeInterestIcons: true, // ⑦ 首页兴趣金刚区（饮品控/装机DIY/影视…，含 20 条兴趣频道）
   keepInterestIcons: 5,     //    保留前 N 个（按服务端顺序）；0 = 全删。5 个正好把那一行填满，不再是空荡荡一排
   removeHaojiaTools: true,  // ⑧ 好价页金刚区 7 个工具入口（比价找券/天天领券/多人团/排行榜/优惠日历/百亿补贴/外卖红包）
   removeLaunchAd: true,     // ⑨ 开屏 / 启动闪屏（/util/loading 的 data 清空）
