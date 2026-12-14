@@ -48,7 +48,7 @@ https://raw.githubusercontent.com/lt11422/Surge-Modules/main/SMZDM.qx.conf
 
 保留的东西：底栏、好价页三标签的位置、功能入口，以及「我的 → 更多服务」八宫格——这块是客户端内置兜底，接口清空后 App 会自己补 5 项邀请有礼 / 优惠券，反而更难看，所以脚本里 `removeServices` 默认是关的。
 
-前提：HTTPS 解密要开，MITM 列表里已含 `homepage-api / haojia-api / s-api / s5.zdmimg.com / user-api / interest-api / app-api / article-api.smzdm.com` 与广告 SDK 域名，证书装好并信任。改完 conf 必须「重载配置」，只点「资源更新」不会重载 MITM 主机表；然后用杀进程 → 点图标冷启动验证开屏。
+前提：HTTPS 解密要开，MITM 列表里已含 `homepage-api / haojia-api / s-api / s5.zdmimg.com / user-api / interest-api / app-api / article-api.smzdm.com`，证书装好并信任。改完 conf 必须「重载配置」，只点「资源更新」不会重载 MITM 主机表；然后用杀进程 → 点图标冷启动验证开屏。
 
 ## 四、更新日志
 
@@ -56,6 +56,7 @@ https://raw.githubusercontent.com/lt11422/Surge-Modules/main/SMZDM.qx.conf
   
 ### 2026-12-14
 
+- **什么值得买 v14**：把 v13 的 `reject-200` 全部改回 `reject`。圈 X 的 `[filter_local]` 只认 `reject` / `direct` / 节点名，写 `reject-200` 会被当成自定义策略名，QX 会自动建一个同名策略组挂着（`reject-200 / reject-img / reject-dict` 这套只在 `[rewrite_local]` 里成立）；同时把加进 `[mitm]` 的那批广告 SDK 域名撤掉，不再需要，少一层解密；
 - **什么值得买 v13**：广告 SDK 域名从 `reject` 改成 `reject-200`，配合 `[mitm]` 里新加的穿山甲 / 欢效 / 优云 / 广点通域名，让 SDK 收到空 200 立刻放弃，不再断连后退避重试拖慢冷启动；埋点统计类仍是 `reject`，`/ssp/auction` 用 `reject-dict`；
 - **什么值得买 v12**：顶部「AI 小值 / 问AI」头像连「我的」页一起关（`aizhi_switch_uhome` 也置 0，并删掉 `aizhi_h5_url`）。实测「我的」页立刻消失，首页那个位置置 0 无效，判定为客户端写死，属已知限制；
 - **什么值得买 v11**：首页左上角那个「AI 小值」头像入口关掉（`/util/update` 的 `aizhi_switch_home`、`aizhi_switch_home_float` 置 0，脚本新开关 `removeAizhi`，默认开）。右上角的「签到」图标查了整份抓包，`header_operation` 的 `left_operation` / `plus_operation` 都是空数组，任何接口里都没有这个图标的开关，属客户端写死，删不掉；
