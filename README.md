@@ -59,9 +59,9 @@ https://raw.githubusercontent.com/lt11422/Surge-Modules/main/SMZDM.qx.conf
 
 https://raw.githubusercontent.com/lt11422/Surge-Modules/main/CaiYun.qx.conf
 
-去掉的东西：会员引导卡（`guide_svip` / `invite_svip`）、首页大图运营位（`operational` / `operational_show`）、AI 语音推广（`aivoice`）、底栏「小助手」AI 页签（`A03` 活动组整组清空，`aichat` 就在里面）、「我的 → 工具箱」那排功能入口（`/v3/operation/features` 的 data）、图片页 / 地图页卡片序列里的 AD 广告卡位（`AD20/21/22`、`AD30/31/32`）、条件弹窗（会员过期提醒 W08 之类）、消息中心里的广告消息、发现页顶部轮播与「官方活动」，以及巨量监控 `pc-mon.zijieapi.com`、友盟日志 `cnlogs.umeng.com` 和开屏接口 `ad.cyapi.cn/v2/req`。
+去掉的东西：会员引导卡（`guide_svip` / `invite_svip`）、首页大图运营位（`operational` / `operational_show`）、AI 语音推广（`aivoice`）、底栏「小助手」AI 页签（`A03` 活动组整组清空，`aichat` 就在里面）、「我的 → 工具箱」那排功能入口（`/v3/operation/features` 的 data）、图片页 / 地图页卡片序列里的 AD 广告卡位（`AD20/21/22`、`AD30/31/32`）、条件弹窗（会员过期提醒 W08 之类）、消息中心里的广告消息、发现页顶部轮播 /「官方活动」/ 信息流，以及巨量监控 `pc-mon.zijieapi.com`、友盟日志 `cnlogs.umeng.com` 和开屏接口 `ad.cyapi.cn/v2/req`。
 
-保留的东西：`A02` 那排快捷入口（限行 / 空气质量 / 主题）、降雨预报卡 `rainfall_fcst`、`identity_tag` 会员身份小标、发现页信息流默认原样保留，以及 `biz.cyapi.cn` 的证书校验（拦了会白屏）。想连身份小标一起删，在脚本 `MEMBER_PROMO` 里加 `'identity_tag'`；想把发现页信息流只留「文章」，把 `filterFeeds` 改 true。
+保留的东西：`A02` 那排快捷入口（限行 / 空气质量 / 主题）、降雨预报卡 `rainfall_fcst`、`identity_tag` 会员身份小标，以及 `biz.cyapi.cn` 的证书校验（拦了会白屏）。想连身份小标一起删，在脚本 `MEMBER_PROMO` 里加 `'identity_tag'`；想留下发现页的资讯，把 `clearFeeds` 改 false、`feedsKeepArticles` 改 true，只留「文章」分类。
 
 前提：`wrapper.cyapi.cn`、`starplucker.cyapi.cn`、`ad.cyapi.cn` 要开解密。这份抓包里没有任何广告联盟请求（只有一个巨量监控域名），说明当时是付费账号或没触发开屏，所以开屏只用了上游脚本里那个 `ad.cyapi.cn/v2/req` 接口规则；若开屏依旧，按「杀进程 → 立刻抓包 → 点图标」再抓一份补。
 
@@ -71,7 +71,8 @@ https://raw.githubusercontent.com/lt11422/Surge-Modules/main/CaiYun.qx.conf
   
 ### 2026-12-15
 
-- **彩云天气 v3**：合并上游 `wf021325/qx` 的 `caiyun.js`。底栏「小助手」改为 `A03` 活动组整组清空（那份脚本就是靠清空 `activities` 去掉它的，`aichat` / `aivoice` / `operational` 本来也全在 A03，清完 `activities` 直接是空数组）；补上开屏接口 `ad.cyapi.cn/v2/req` 的 `reject-dict`；顺带清发现页顶部轮播（`/v3/operation/banners`）与「官方活动」（`/v3/campaigns`），信息流 `/v3/operation/feeds` 默认保留、`filterFeeds` 改 true 可只留文章。**只搬去广告那部分**，上游解锁 VIP、注入 token、改 VIP 过期时间的逻辑一律不带；上游把 `/v3/config` 整块 `reject-dict`（会连带丢搜索建议和卡片顺序），这里仍然只摘 AD 卡位；
+- **彩云天气 v4**：发现页信息流 `/v3/operation/feeds` 也整块清空（`clearFeeds`，`data` 置空，分页字段 `next` 保留）；想留资讯就把 `clearFeeds` 改 false、`feedsKeepArticles` 改 true，只留「文章」；
+- **彩云天气 v3**：合并上游 `wf021325/qx` 的 `caiyun.js`。底栏「小助手」改为 `A03` 活动组整组清空（那份脚本就是靠清空 `activities` 去掉它的，`aichat` / `aivoice` / `operational` 本来也全在 A03，清完 `activities` 直接是空数组）；补上开屏接口 `ad.cyapi.cn/v2/req` 的 `reject-dict`；顺带清发现页顶部轮播（`/v3/operation/banners`）与「官方活动」（`/v3/campaigns`）。**只搬去广告那部分**，上游解锁 VIP、注入 token、改 VIP 过期时间的逻辑一律不带（那段用的是别人账号写死的 JWT，属于借用他人会员凭证，不能合并）；上游把 `/v3/config` 整块 `reject-dict`（会连带丢搜索建议和卡片顺序），这里仍然只摘 AD 卡位；
 - **彩云天气 v2**：补掉三处 —— 底栏「小助手」AI 页签（`A03` 的 `aichat`，type=tabbar）、「我的 → 工具箱」那排功能入口（`/v3/operation/features` 的 `data` 清空）、图片页 / 地图页卡片序列里夹的 AD 广告卡位（`/v3/config` 的 `pic_page_card_orders` 含 `AD20/21/22`、`map_page_card_orders` 含 `AD30/31/32`，只摘 `AD` 开头的项，其余卡片顺序不变）。实测：`A03` 5 → 0、`/v3/config` 20/21 → 17/18、`features` 16 → 0，`A02` 三个快捷入口与 `rainfall_fcst` 一个没动；
 - **彩云天气圈X版**：新增 `CaiYun.qx.conf` 与 `CaiYun/caiyun-ad-clean.js`，按 `activities[].name` 精确删会员引导卡 / 首页运营大图 / AI 语音推广，顺带清条件弹窗（会员过期提醒）和消息中心广告；开屏广告暂未覆盖——抓包里没有广告联盟流量，等一份冷启动即抓的包再补；
 
