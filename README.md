@@ -44,7 +44,7 @@ https://hey-sayiwanna.github.io/Surge-Modules/
 
 https://raw.githubusercontent.com/lt11422/Surge-Modules/main/SMZDM.qx.conf
 
-去掉的东西：穿山甲 / 欢效 / roiplusad / 广点通等广告 SDK 整域丢弃；首页、好价、搜索按 `adx_template` 清信息流广告位；开屏清空 `/util/loading`；首页焦点图、天天领红包、好价页今日好券与神价四宫格、券和红包 banner、我的页社区新人福利与精选活动等运营位按组件类型删除；搜索页搜索框下方的「天天领红包 / 天猫红包」卡片也清掉（`/sou/filter/tags/hot_tags` 的 `hongbao`）；首页兴趣金刚区只留前 5 个（正好把那一行填满）。
+去掉的东西：穿山甲 / 欢效 / roiplusad / 广点通等广告 SDK 整域丢弃；首页、好价、搜索按 `adx_template` 清信息流广告位；开屏清空 `/util/loading`；首页焦点图、天天领红包、好价页今日好券与神价四宫格、券和红包 banner、我的页社区新人福利与精选活动等运营位按组件类型删除；搜索页搜索框下方的「天天领红包 / 天猫红包」卡片也清掉（`/sou/filter/tags/hot_tags` 的 `hongbao`）；首页左上角的「AI 小值」头像入口也关掉（`/util/update` 的 `aizhi_switch_home`、`aizhi_switch_home_float` 置 0）；首页兴趣金刚区只留前 5 个（正好把那一行填满）。
 
 保留的东西：底栏、好价页三标签的位置、功能入口，以及「我的 → 更多服务」八宫格——这块是客户端内置兜底，接口清空后 App 会自己补 5 项邀请有礼 / 优惠券，反而更难看，所以脚本里 `removeServices` 默认是关的。
 
@@ -56,8 +56,9 @@ https://raw.githubusercontent.com/lt11422/Surge-Modules/main/SMZDM.qx.conf
   
 ### 2026-12-14
 
+- **什么值得买 v11**：首页左上角那个「AI 小值」头像入口关掉（`/util/update` 的 `aizhi_switch_home`、`aizhi_switch_home_float` 置 0，脚本新开关 `removeAizhi`，默认开）。右上角的「签到」图标查了整份抓包，`header_operation` 的 `left_operation` / `plus_operation` 都是空数组，任何接口里都没有这个图标的开关，属客户端写死，删不掉；
 - **什么值得买 v10**：清掉搜索页搜索框下方的「天天领红包 / 天猫红包」卡片（`/sou/filter/tags/hot_tags` 的 `hongbao` 字段），底下的搜索热榜 / 品牌热榜 / 好价热榜默认保留，想去就在脚本里把 `removeSearchRank` 改 true；
-- **什么值得买 v9**：从独立仓库 `qx-smzdm-adfree` 并入本仓库（规则 `SMZDM.qx.conf`，脚本 `SMZDM/smzdm-feed-ad-clean.js`；旧仓库已删除，旧 raw 链接失效）。整域丢弃穿山甲 / 欢效 / roiplusad 等广告 SDK；清首页、好价、搜索的信息流广告位与冷启动开屏；删首页焦点图、天天领红包、好价页今日好券 / 神价四宫格 / 券 banner、我的页社区新人福利与精选活动；兴趣金刚区留前 5，底栏和功能入口不动；
+- **什么值得买 v9**：从独立仓库 `qx-smzdm-adfree` 并入本仓库（规则 `SMZDM.qx.conf`，脚本 `SMZDM/smzdm-feed-ad-clean.js`；旧仓库 `qx-smzdm-adfree` 的 raw 链接已作废，请改用本仓库地址）。整域丢弃穿山甲 / 欢效 / roiplusad 等广告 SDK；清首页、好价、搜索的信息流广告位与冷启动开屏；删首页焦点图、天天领红包、好价页今日好券 / 神价四宫格 / 券 banner、我的页社区新人福利与精选活动；兴趣金刚区留前 5，底栏和功能入口不动；
 - **拼多多 v16 圈X版**：新增 `PDDPure.qx.conf`（首页与底栏保留版）和可选的 `PDDPure.qx.filter.conf`。首页 hub 改由自建 `PDD/PDDPure.homekeep.js` 接管，只删 `ad_module` / `irregular_banner` 和搜索框推广词，底栏 tab、金刚区、分类栏、模块顺序、皮肤全部保留；其余接口继续跟上游脚本；
 - **京东 v20 圈X版**：首页不再精简，`JD/JDPure.homekeep.js` 单独接管 `welcomeHome`，只删带广告特征的楼层，图标排 / 金刚区 / 活动卡 / 分类栏都留着；其余规则仍跟上游。
 
