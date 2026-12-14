@@ -6,6 +6,7 @@
  *   homepage-api /v3/home           首页：广告位 / 焦点图运营位 / 天天领红包
  *   haojia-api  /home/list          好价：广告位 / 「今日好券」/ 券与红包 banner / 今日神价四宫格 / 三标签文案
  *   s-api       /sou/list_v10       搜索：广告位
+ *   s-api       /sou/filter/tags/hot_tags  搜索页：搜索框下方「天天领红包 / 天猫红包」卡片（热榜默认保留）
  *   user-api    /vip                我的：社区新人福利 / 双12 banner / 精选活动 / 更多服务八宫格
  *   interest-api /home_interest_icon_list  首页兴趣金刚区（默认保留前 5 个）
  *
@@ -16,6 +17,7 @@
  *   好价促销块   → banner_v2 的 cell_type ∈ {35007 神价四宫格, 23003 券 banner, 23021 红包条}
  *   好价三标签   → banner_v2 cell_type=35006 的 value_proposition 字段
  *   今日好券     → rows 里 promotion_type="36" && cell_type="21005"
+ *   搜索页红包卡 → /sou/filter/tags/hot_tags 的 data.hongbao（rows / tomorrow_rows / more_data）
  */
 
 const OPT = {
@@ -32,12 +34,14 @@ const OPT = {
   removeFloatWidget: true,  // ⑩ 悬浮窗 / 桌面挂件 / 广告黑名单（/util/update）
   removeBubble: true,       // ⑪ 发布页气泡推广（/publish/get_bubble）
   removeServices: false,    // ⑫ 我的页「更多服务」八宫格。清空后 App 会用内置 5 项兜底，反而换成邀请有礼/优惠券，删不干净
+  removeSearchHongbao: true, // ⑬ 搜索页搜索框下方「天天领红包 / 天猫红包」卡片（/sou/filter/tags/hot_tags 的 hongbao）
+  removeSearchRank: false,  // ⑭ 搜索页「搜索热榜 / 品牌热榜 / 好价热榜」（hot_tab）。默认关：那是热搜内容，不算广告
   log: false                 // 排查时可改 true：QX「日志」里能看到 [smzdm] url=... 与各删了几条
 };
 
 const DROP_HAOJIA_CELL = ['35007', '23003', '23021'];  // 神价四宫格 / 券 banner / 红包条
 
-const count = { ad: 0, banner: 0, hongbao: 0, coupon: 0, promo: 0, tools: 0, profile: 0, icons: 0, launch: 0, float: 0, bubble: 0, services: 0 };
+const count = { ad: 0, banner: 0, hongbao: 0, coupon: 0, promo: 0, tools: 0, profile: 0, icons: 0, launch: 0, float: 0, bubble: 0, services: 0, searchHb: 0, rank: 0 };
 const url = ($request && $request.url) || '';
 
 function isAdItem(o) {
@@ -151,6 +155,29 @@ try {
     obj.data = {}; count.bubble++;
   }
 
+  // 搜索页（/sou/filter/tags/hot_tags）：清掉搜索框下方的「天天领红包 / 天猫红包」卡片
+  // 卡片由 data.hongbao 驱动（rows / tomorrow_rows / waist_hongbao_rows / more_data），数组清空即不再渲染
+  if (OPT.removeSearchHongbao && data && typeof data === 'object' && data.hongbao && typeof data.hongbao === 'object') {
+    const hb = data.hongbao;
+    let n = 0;
+    for (const k of ['rows', 'tomorrow_rows', 'waist_hongbao_rows']) {
+      if (Array.isArray(hb[k]) && hb[k].length) { n += hb[k].length; hb[k] = []; }
+      else if (hb[k] !== undefined) hb[k] = [];
+    }
+    if (hb.more_data) { hb.more_data = {}; n++; }
+    for (const k of ['title', 'yugao_title', 'description', 'yugao_description']) {
+      if (hb[k]) { hb[k] = ''; n++; }
+    }
+    if (n) count.searchHb += n;
+  }
+
+  // 搜索页热榜（搜索热榜 / 品牌热榜 / 好价热榜）：默认保留，OPT.removeSearchRank 置 true 才清
+  if (OPT.removeSearchRank && data && Array.isArray(data.hot_tab) && data.hot_tab.length) {
+    for (const tab of data.hot_tab) {
+      if (tab && Array.isArray(tab.rows) && tab.rows.length) { count.rank += tab.rows.length; tab.rows = []; }
+    }
+  }
+
   // 首页兴趣金刚区：只留前 keepInterestIcons 个，把那一行填满（0 = 全删）
   if (OPT.removeInterestIcons && data && Array.isArray(data.rows) && /home_interest_icon_list/.test(url)) {
     const keep = Math.max(0, parseInt(OPT.keepInterestIcons, 10) || 0);
@@ -163,7 +190,7 @@ try {
                 ' 好券=' + count.coupon + ' 好价促销=' + count.promo + ' 好价工具区=' + count.tools +
                 ' 我的页=' + count.profile + ' 金刚区=' + count.icons +
                 ' 开屏=' + count.launch + ' 悬浮/挂件=' + count.float + ' 气泡=' + count.bubble +
-                ' 更多服务=' + count.services);
+                ' 更多服务=' + count.services + ' 搜索红包=' + count.searchHb + ' 热榜=' + count.rank);
   }
   $done({ body: JSON.stringify(obj) });
 } catch (e) {
