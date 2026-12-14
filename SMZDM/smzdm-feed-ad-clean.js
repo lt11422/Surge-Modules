@@ -9,7 +9,7 @@
  *   s-api       /sou/filter/tags/hot_tags  搜索页：搜索框下方「天天领红包 / 天猫红包」卡片（热榜默认保留）
  *   user-api    /vip                我的：社区新人福利 / 双12 banner / 精选活动 / 更多服务八宫格
  *   interest-api /home_interest_icon_list  首页兴趣金刚区（默认保留前 5 个）
- *   app-api     /util/update        浮窗 / 挂件 / 广告黑名单，以及首页「AI 小值」入口开关（aizhi_switch_home）
+ *   app-api     /util/update        浮窗 / 挂件 / 广告黑名单，以及「AI 小值 / 问AI」入口开关（aizhi_switch_home / _home_float / _uhome）
  *
  * 识别依据（全部来自真实响应）：
  *   信息流广告位 → 元素 adx_template 非空（空壳，promotion_type="33"、cell_type="10001"）
@@ -19,7 +19,7 @@
  *   好价三标签   → banner_v2 cell_type=35006 的 value_proposition 字段
  *   今日好券     → rows 里 promotion_type="36" && cell_type="21005"
  *   搜索页红包卡 → /sou/filter/tags/hot_tags 的 data.hongbao（整块删除，不留空壳）
- *   首页 AI 头像 → /util/update 的 aizhi_switch_home（"1" 显示，"0" 不显示）
+ *   顶部 AI 头像 → /util/update 的 aizhi_switch_home / aizhi_switch_home_float / aizhi_switch_uhome（"1" 显示，"0" 不显示）
  */
 
 const OPT = {
@@ -38,7 +38,7 @@ const OPT = {
   removeServices: false,    // ⑫ 我的页「更多服务」八宫格。清空后 App 会用内置 5 项兜底，反而换成邀请有礼/优惠券，删不干净
   removeSearchHongbao: true, // ⑬ 搜索页搜索框下方「天天领红包 / 天猫红包」卡片（/sou/filter/tags/hot_tags 的 hongbao）
   removeSearchRank: false,  // ⑭ 搜索页「搜索热榜 / 品牌热榜 / 好价热榜」（hot_tab）。默认关：那是热搜内容，不算广告
-  removeAizhi: true,        // ⑮ 首页顶部左侧的「AI 小值」头像入口（/util/update 的 aizhi_switch_home、aizhi_switch_home_float）
+  removeAizhi: true,        // ⑮ 顶部左侧的「AI 小值 / 问AI」头像入口（/util/update 的 aizhi_switch_home、aizhi_switch_home_float、aizhi_switch_uhome）
   log: false                 // 排查时可改 true：QX「日志」里能看到 [smzdm] url=... 与各删了几条
 };
 
@@ -146,12 +146,16 @@ try {
     }
   }
 
-  // 首页顶部左侧的「AI 小值」头像入口：/util/update 里 aizhi_switch_home 控制首页开关，
-  // aizhi_switch_home_float 控制首页悬浮入口，两个都置 0（「我的」页的 aizhi_switch_uhome 不动）
+  // 顶部左侧的「AI 小值 / 问AI」头像入口：开关都在 /util/update 里（"1" 显示，"0" 不显示）
+  //   首页 → aizhi_switch_home   首页悬浮 → aizhi_switch_home_float   我的页 → aizhi_switch_uhome
+  // 三个全置 0；入口的 H5 地址 aizhi_h5_url 一起删掉（有的版本先判 url 再判开关）
   if (OPT.removeAizhi && data && typeof data === 'object' && /\/util\/update/.test(url)) {
-    for (const k of ['aizhi_switch_home', 'aizhi_switch_home_float']) {
+    const before = [data.aizhi_switch_home, data.aizhi_switch_home_float, data.aizhi_switch_uhome].join(' / ');
+    for (const k of ['aizhi_switch_home', 'aizhi_switch_home_float', 'aizhi_switch_uhome']) {
       if (data[k] !== undefined && String(data[k]) !== '0') { data[k] = '0'; count.aizhi++; }
     }
+    if (data.aizhi_h5_url !== undefined) { delete data.aizhi_h5_url; count.aizhi++; }
+    console.log('[smzdm] /util/update 命中：AI 开关 ' + before + ' → 0/0/0，aizhi_h5_url 已删');
   }
 
   // 我的页「更多服务」八宫格（兑换礼金 / 我的礼包 / 任务活动 / 预告提醒 / 社区中心 / 在线客服 / 商业合作 / 体验反馈）
