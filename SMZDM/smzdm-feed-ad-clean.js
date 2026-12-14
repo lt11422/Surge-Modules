@@ -9,6 +9,7 @@
  *   s-api       /sou/filter/tags/hot_tags  搜索页：搜索框下方「天天领红包 / 天猫红包」卡片（热榜默认保留）
  *   user-api    /vip                我的：社区新人福利 / 双12 banner / 精选活动 / 更多服务八宫格
  *   interest-api /home_interest_icon_list  首页兴趣金刚区（默认保留前 5 个）
+ *   app-api     /util/update        浮窗 / 挂件 / 广告黑名单，以及首页「AI 小值」入口开关（aizhi_switch_home）
  *
  * 识别依据（全部来自真实响应）：
  *   信息流广告位 → 元素 adx_template 非空（空壳，promotion_type="33"、cell_type="10001"）
@@ -18,6 +19,7 @@
  *   好价三标签   → banner_v2 cell_type=35006 的 value_proposition 字段
  *   今日好券     → rows 里 promotion_type="36" && cell_type="21005"
  *   搜索页红包卡 → /sou/filter/tags/hot_tags 的 data.hongbao（整块删除，不留空壳）
+ *   首页 AI 头像 → /util/update 的 aizhi_switch_home（"1" 显示，"0" 不显示）
  */
 
 const OPT = {
@@ -36,12 +38,13 @@ const OPT = {
   removeServices: false,    // ⑫ 我的页「更多服务」八宫格。清空后 App 会用内置 5 项兜底，反而换成邀请有礼/优惠券，删不干净
   removeSearchHongbao: true, // ⑬ 搜索页搜索框下方「天天领红包 / 天猫红包」卡片（/sou/filter/tags/hot_tags 的 hongbao）
   removeSearchRank: false,  // ⑭ 搜索页「搜索热榜 / 品牌热榜 / 好价热榜」（hot_tab）。默认关：那是热搜内容，不算广告
+  removeAizhi: true,        // ⑮ 首页顶部左侧的「AI 小值」头像入口（/util/update 的 aizhi_switch_home、aizhi_switch_home_float）
   log: false                 // 排查时可改 true：QX「日志」里能看到 [smzdm] url=... 与各删了几条
 };
 
 const DROP_HAOJIA_CELL = ['35007', '23003', '23021'];  // 神价四宫格 / 券 banner / 红包条
 
-const count = { ad: 0, banner: 0, hongbao: 0, coupon: 0, promo: 0, tools: 0, profile: 0, icons: 0, launch: 0, float: 0, bubble: 0, services: 0, searchHb: 0, rank: 0 };
+const count = { ad: 0, banner: 0, hongbao: 0, coupon: 0, promo: 0, tools: 0, profile: 0, icons: 0, launch: 0, float: 0, bubble: 0, services: 0, searchHb: 0, rank: 0, aizhi: 0 };
 const url = ($request && $request.url) || '';
 
 function isAdItem(o) {
@@ -143,6 +146,14 @@ try {
     }
   }
 
+  // 首页顶部左侧的「AI 小值」头像入口：/util/update 里 aizhi_switch_home 控制首页开关，
+  // aizhi_switch_home_float 控制首页悬浮入口，两个都置 0（「我的」页的 aizhi_switch_uhome 不动）
+  if (OPT.removeAizhi && data && typeof data === 'object' && /\/util\/update/.test(url)) {
+    for (const k of ['aizhi_switch_home', 'aizhi_switch_home_float']) {
+      if (data[k] !== undefined && String(data[k]) !== '0') { data[k] = '0'; count.aizhi++; }
+    }
+  }
+
   // 我的页「更多服务」八宫格（兑换礼金 / 我的礼包 / 任务活动 / 预告提醒 / 社区中心 / 在线客服 / 商业合作 / 体验反馈）
   // 默认关：清空后 App 会用内置 5 项兜底（邀请有礼/创作活动/优惠券/预告提醒/在线客服），整块依然在
   if (OPT.removeServices && data && Array.isArray(data.services) && data.services.length) {
@@ -189,7 +200,8 @@ try {
                 ' 好券=' + count.coupon + ' 好价促销=' + count.promo + ' 好价工具区=' + count.tools +
                 ' 我的页=' + count.profile + ' 金刚区=' + count.icons +
                 ' 开屏=' + count.launch + ' 悬浮/挂件=' + count.float + ' 气泡=' + count.bubble +
-                ' 更多服务=' + count.services + ' 搜索红包=' + count.searchHb + ' 热榜=' + count.rank);
+                ' 更多服务=' + count.services + ' 搜索红包=' + count.searchHb + ' 热榜=' + count.rank +
+                ' AI入口=' + count.aizhi);
   }
   $done({ body: JSON.stringify(obj) });
 } catch (e) {
