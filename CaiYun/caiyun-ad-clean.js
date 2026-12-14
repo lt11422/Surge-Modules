@@ -1,14 +1,14 @@
 /*
  * 彩云天气 去广告 / 去推广 —— Quantumult X 脚本
  * 依据 2026-12-15 抓包（App 7.63.4 / iOS，user_type=paid）真实响应写成，
- * 并合并了 wf021325/qx 的 caiyun.js 里验证过的做法（A03 全清、开屏接口、发现页轮播 / 官方活动）。
+ * 并合并了 wf021325/qx 的 caiyun.js 里验证过的去广告做法（A03 全清、开屏接口、发现页轮播 / 官方活动 / 信息流）。
  *
  * 抓包里带推广内容的位置，一个脚本按 url 分流：
  *   wrapper.cyapi.cn/v1/activity?type_id=…        活动位配置：会员引导卡 / 首页大图运营位 / AI 语音推广 / 底栏小助手页签
  *   starplucker.cyapi.cn/v3/config                页面卡片顺序里夹着的 AD 卡位（AD20/21/22、AD30/31/32）
  *   starplucker.cyapi.cn/v3/config/cypage/…       条件弹窗：会员过期提醒（W08）等
  *   starplucker.cyapi.cn/v3/notification/message_center   消息中心里的广告消息
- *   starplucker.cyapi.cn/v3/operation/features    「工具箱」那排功能入口（13~16 个）
+ *   starplucker.cyapi.cn/v3/operation/features    「工具箱」那排功能入口（16 个）
  *   starplucker.cyapi.cn/v3/operation/banners     发现页顶部轮播（运营推荐）
  *   starplucker.cyapi.cn/v3/campaigns             发现页「官方活动」
  *   starplucker.cyapi.cn/v3/operation/feeds       发现页信息流
@@ -33,7 +33,8 @@ const OPT = {
   removeMessageAds: true,    // ⑦ 消息中心里的广告消息
   clearDiscoverBanners: true,    // ⑧ 发现页顶部轮播（运营推荐）
   clearDiscoverCampaigns: true,  // ⑨ 发现页「官方活动」
-  filterFeeds: false,            // ⑩ 发现页信息流只留「文章」分类（默认关，资讯还算内容，想精简再开）
+  clearFeeds: true,              // ⑩ 发现页信息流整块清空（data 置空）
+  feedsKeepArticles: false,      //    不想全清就把 clearFeeds 改 false、这条改 true，只留「文章」分类
   log: false                 // 排查时改 true：QX「日志」里能看到 [caiyun] 处理了哪个 url、删了几条
 };
 
@@ -127,11 +128,16 @@ try {
     else if (Array.isArray(obj.data)) { count.campaign = obj.data.length; obj.data = []; }
   }
 
-  // ⑩ 发现页信息流：默认原样放过；把 filterFeeds 改 true 就只留 category_name=文章 的条目
-  if (OPT.filterFeeds && /\/v3\/operation\/feeds/.test(url) && obj && Array.isArray(obj.data)) {
-    const kept = obj.data.filter(function (it) { return it && it.category_name === '文章'; });
-    count.feed = obj.data.length - kept.length;
-    obj.data = kept;
+  // ⑩ 发现页信息流：clearFeeds 为 true 就整块清空；否则 feedsKeepArticles 为 true 时只留「文章」分类
+  if (/\/v3\/operation\/feeds/.test(url) && obj && Array.isArray(obj.data)) {
+    if (OPT.clearFeeds) {
+      count.feed = obj.data.length;
+      obj.data = [];
+    } else if (OPT.feedsKeepArticles) {
+      const kept = obj.data.filter(function (it) { return it && it.category_name === '文章'; });
+      count.feed = obj.data.length - kept.length;
+      obj.data = kept;
+    }
   }
 
   if (OPT.log) {
