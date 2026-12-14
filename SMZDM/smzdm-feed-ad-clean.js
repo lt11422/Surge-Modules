@@ -17,7 +17,7 @@
  *   好价促销块   → banner_v2 的 cell_type ∈ {35007 神价四宫格, 23003 券 banner, 23021 红包条}
  *   好价三标签   → banner_v2 cell_type=35006 的 value_proposition 字段
  *   今日好券     → rows 里 promotion_type="36" && cell_type="21005"
- *   搜索页红包卡 → /sou/filter/tags/hot_tags 的 data.hongbao（rows / tomorrow_rows / more_data）
+ *   搜索页红包卡 → /sou/filter/tags/hot_tags 的 data.hongbao（整块删除，不留空壳）
  */
 
 const OPT = {
@@ -156,19 +156,18 @@ try {
   }
 
   // 搜索页（/sou/filter/tags/hot_tags）：清掉搜索框下方的「天天领红包 / 天猫红包」卡片
-  // 卡片由 data.hongbao 驱动（rows / tomorrow_rows / waist_hongbao_rows / more_data），数组清空即不再渲染
-  if (OPT.removeSearchHongbao && data && typeof data === 'object' && data.hongbao && typeof data.hongbao === 'object') {
+  // 卡片是 data.hongbao 一个整体（title / 倒计时 end_time / rows / tomorrow_rows / more_data），
+  // 只清数组会留个空壳，所以整块 delete；搜索页其它分区（热榜等）不受影响
+  if (OPT.removeSearchHongbao && data && typeof data === 'object' && data.hongbao !== undefined) {
     const hb = data.hongbao;
-    let n = 0;
-    for (const k of ['rows', 'tomorrow_rows', 'waist_hongbao_rows']) {
-      if (Array.isArray(hb[k]) && hb[k].length) { n += hb[k].length; hb[k] = []; }
-      else if (hb[k] !== undefined) hb[k] = [];
+    let n = 1;
+    if (hb && typeof hb === 'object') {
+      for (const k of ['rows', 'tomorrow_rows', 'waist_hongbao_rows']) {
+        if (Array.isArray(hb[k])) n += hb[k].length;
+      }
     }
-    if (hb.more_data) { hb.more_data = {}; n++; }
-    for (const k of ['title', 'yugao_title', 'description', 'yugao_description']) {
-      if (hb[k]) { hb[k] = ''; n++; }
-    }
-    if (n) count.searchHb += n;
+    delete data.hongbao;
+    count.searchHb += n;
   }
 
   // 搜索页热榜（搜索热榜 / 品牌热榜 / 好价热榜）：默认保留，OPT.removeSearchRank 置 true 才清
